@@ -1,4 +1,3 @@
-#include "Arduino.h"
 #include "include_define_obj.h"
 
 #define temperaturaMin 37.50
@@ -18,23 +17,24 @@ void in_a_state_subsis_menus(){
     lcd.print(hBME);
     lcd.print(" ");
     lcd.write(byte (1));
-
+    
     lcd.setCursor(0, 1);
     lcd.print("Temperatura: ");
     lcd.print(tBME);
     lcd.print(" ");
     lcd.write(byte (2));
+    // Serial.println(tBME);
 
     lcd.setCursor(0, 2);
     lcd.print("Rotaciones.: ");
     lcd.print(rotacionesRealizadas);
   
 
-    lcd.setCursor(0, 3);
-    lcd.print("Tempera DHT: ");
-    lcd.print(tDHT);
-    lcd.print(" ");
-    lcd.write(byte (2));
+    // lcd.setCursor(0, 3);
+    // lcd.print("Tempera DHT: ");
+    // lcd.print(tDHT);
+    // lcd.print(" ");
+    // lcd.write(byte (2));
     
     tiempoLecturaBME = millis();
   }
@@ -43,31 +43,54 @@ void in_a_state_subsis_menus(){
 }
 
 void in_b_state_subsis_menus(){
+  // Mejora: Las impresiones de fecha y hora se realizaban cada ciclo, ahora se realiza cada segundo transcurrido.
   static bool bandera = true;
   static String fecha;
-  static String hora;
+  // static String hora;
+  static char hora[9];
+  
+  if(bandera == true){
+    DateTime now = rtc.now();
+    Serial.print("A: ");
+    Serial.println(now.second());
+    fecha = String(now.day()) + "/" + String(now.month()) + "/" + String(now.year());
+    sprintf(hora, "%02d:%02d:%02d",now.hour(), now.minute(), now.second());
 
-  DateTime now = rtc.now();
-  fecha = String(now.day()) + "/" + String(now.month()) + "/" + String(now.year());
-  hora = String(now.hour()) + ":" + String(now.minute()) + ":" + String(now.second());
-  // // (now.second() == 59 ) ? lcd.clear() : (void)0 ;
+    lcd.setCursor(0, 0);
+    lcd.print("Fecha: ");
+    lcd.print(fecha);
+    lcd.setCursor(0, 1);
+    lcd.print("Hora.: ");
+    lcd.print(hora);
 
-  if(now.second() == 0 && bandera == true){
-    lcd.setCursor(10, 1);
-    lcd.print("      ");
-    tiempoUltimaLectura = millis();
     bandera = false;
   }
-  if(millis() - tiempoUltimaLectura > 1000){
-    bandera = true;
+  // hora = String(now.hour()) + ":" + String(now.minute()) + ":" + String(now.second());
+  // // (now.second() == 59 ) ? lcd.clear() : (void)0 ;
+  // if(now.second() == 0 && bandera == true){
+  //   lcd.setCursor(10, 1);
+  //   lcd.print("      ");
+  //   tiempoUltimaLectura = millis();
+  //   bandera = false;
+  // }
+  
+
+  if(millis() - tiempoUltimaLectura > 1000 && bandera == false){
+    DateTime now = rtc.now();
+    Serial.print("B: ");
+    Serial.println(now.second());
+    fecha = String(now.day()) + "/" + String(now.month()) + "/" + String(now.year());
+    sprintf(hora, "%02d:%02d:%02d",now.hour(), now.minute(), now.second());
+
+    lcd.setCursor(0, 0);
+    lcd.print("Fecha: ");
+    lcd.print(fecha);
+    lcd.setCursor(0, 1);
+    lcd.print("Hora.: ");
+    lcd.print(hora);
+    tiempoUltimaLectura = millis();
   }
 
-  lcd.setCursor(0, 0);
-  lcd.print("Fecha: ");
-  lcd.print(fecha);
-  lcd.setCursor(0, 1);
-  lcd.print("Hora.: ");
-  lcd.print(hora);
   check_button_next();
   check_button_previous();
 }
@@ -192,13 +215,20 @@ void b_in_state_subsis_mov(){
 // ================================== SUBSISTEMA DE CONTROL DE TEMPERATURA ========================================
 
 void on_a_state_subsis_temp(){
+  //Mejora tempura: Se identifica la razon porque el foco se encendia al inicio del sistema, al momento de obtener la temperatura siempre era 0 por esta razon
+  //siempre entraba en la condicion de temperatura menor a la minima. Esta es una solucion temporal.
+  obtenerDatosTemperaturaHumedad2();
   digitalWrite(outputRelay, HIGH);
+
+  //Fallo detectado en esta parte, al entrar en este estado no sabe la temperatura, el valor es 0.00
+  // Por esta razon entra en la condicion tBME <= temperaturaMin y enciende el foco?
+  Serial.print("Temp: ");
+  Serial.println(tBME);
 }
 
 void in_a_state_subsis_temp(){
-  // Serial.println("A");
   obtenerDatosTemperaturaHumedad();
-  if(tBME >= temperaturaAler or tDHT >= temperaturaAler){
+  if(tBME >= temperaturaAler){
     fsm_subsis_temp.trigger(TEMP_HIGH_HIGH1);
   }
   if(tBME <= temperaturaMin){
@@ -212,11 +242,10 @@ void on_b_state_subsis_temp(){
 }
 
 void in_b_state_subsis_temp(){
-  // Serial.println("B");
   // tBME = bme.readTemperature(); Esto estaba muy mal en el programa, se mama la comunicacion I2C por que eran muchas lecturas?
   //Seguro de lo anterior????
   obtenerDatosTemperaturaHumedad();
-  if(tBME >= temperaturaAler or tDHT >= temperaturaAler){
+  if(tBME >= temperaturaAler){
     fsm_subsis_temp.trigger(TEMP_HIGH_HIGH2);
   }
   if(tBME >= temperaturaMax){
@@ -234,7 +263,7 @@ void on_c_state_subsis_temp(){
 void in_c_state_subsis_temp(){
   // Serial.println("C");
   obtenerDatosTemperaturaHumedad();
-  if(tBME <= 37.5 or tDHT <= 37.5){
+  if(tBME <= 37.5){
     fsm_subsis_temp.trigger(REST_TEMP);
   }
   tiempoSubsistemaControlTemperatura = millis();
@@ -290,9 +319,14 @@ void obtenerDatosTemperaturaHumedad(){
   }
 
   if(millis() - tiempoLecturaTempHumDHT > 2000){
-    tDHT = dht.readTemperature();  //Leemos la temperatura en grados Celsius DHT22
-    hDHT = dht.readHumidity();     //Leemos la Humedad DHT22
+    // tDHT = dht.readTemperature();  //Leemos la temperatura en grados Celsius DHT22
+    // hDHT = dht.readHumidity();     //Leemos la Humedad DHT22
     tiempoLecturaTempHumDHT  = millis();
   }
+}
+// ========================================== FUNCIONES ADICIONALES ==============================================
+void obtenerDatosTemperaturaHumedad2(){
+    tBME = bme.readTemperature();  //Leemos la temperatura en grados Celsius BME
+    hBME = bme.readHumidity();     //Leemos la Humedad BME
 }
 // ===============================================================================================================

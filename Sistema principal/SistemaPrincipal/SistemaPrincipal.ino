@@ -3,7 +3,6 @@
 
 
 void setup() {
-  delay(1500);
   pinMode(BTN_NEXT, INPUT);
   pinMode(BTN_PREVIOUS, INPUT);
   pinMode(modoAutomatico, INPUT);
@@ -11,23 +10,21 @@ void setup() {
   pinMode(giroDerecha, OUTPUT);
   pinMode(giroIzquierda, OUTPUT);
   pinMode(outputRelay, OUTPUT);
-  digitalWrite(outputRelay, HIGH);
 
+  digitalWrite(outputRelay, HIGH);
+  
   Serial.begin(9600);
   wdt_enable(WDTO_2S);
+  rtc.begin();
+  lcd.init();
+
   Serial.println("Iniciando...");
-  
 	if (!bme.begin(0x76)) {
 		Serial.println("Could not find a valid BME280 sensor, check wiring!");
 		while (1);
 	}
 
-  dht.begin();
-  rtc.begin();
-
-  lcd.init();
   lcd.backlight();
-
   lcd.createChar(0, simbolo_grados);
   lcd.createChar(1, gota);
   lcd.createChar(2, termometro);
@@ -54,6 +51,7 @@ void setup() {
 
 void loop() {
   static bool banderaClearControlManual = true;
+  
   if(digitalRead(modoAutomatico) == true){
     fsm_subsis_menus.run_machine();
     fsm_subsis_mov.run_machine();

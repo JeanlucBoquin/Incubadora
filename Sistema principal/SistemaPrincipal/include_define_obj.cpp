@@ -1,6 +1,5 @@
 #include "include_define_obj.h"
 
-DHT dht(DHTPIN, DHTTYPE);
 Adafruit_BME280 bme;
 LiquidCrystal_I2C lcd(0x27,20,4);
 // LiquidCrystal_I2C lcd(0x27,16,2);
@@ -8,15 +7,13 @@ RTC_DS3231 rtc;
 
 long tiempoSubsistemaControlTemperatura = 0;
 long tiempoUltimaLectura = 0;
-int contDeGiros = 0;
+int  contDeGiros = 0;
 long tiempooSiguienteRotacion = 0;
 long tiempooLectura = 0;
 bool cambioEstado = false;
 bool enPosicion = false;
 float tBME = 0;
 float hBME = 0;
-float tDHT = 0;
-float hDHT = 0;
 
 int rotacionesRealizadas = 0;
 

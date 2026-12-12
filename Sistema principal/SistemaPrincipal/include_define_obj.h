@@ -8,17 +8,14 @@
   #include <LiquidCrystal_I2C.h>
   #include <Adafruit_Sensor.h>
   #include <Adafruit_BME280.h>
-  #include "DHT.h"
 
-  #define DHTPIN 2      //Pin digital #2 (datos)
-  #define DHTTYPE DHT22 //Sensor DHT22
-
+  #define SEALEVELPRESSURE_HPA (1013.25)
+  
   #define BTN_NEXT 12
   #define BTN_PREVIOUS 11
   #define inputSignalOptoAcoplador 8
   #define giroDerecha 9
   #define giroIzquierda 10
-  #define SEALEVELPRESSURE_HPA (1013.25)
   #define outputRelay 7
   #define modoAutomatico 6
 
@@ -38,8 +35,6 @@
   extern Adafruit_BME280 bme;
   extern LiquidCrystal_I2C lcd;
   extern RTC_DS3231 rtc;
-  extern DHT dht;
-  
 
   extern long tiempoSubsistemaControlTemperatura;
   extern long tiempoUltimaLectura;
@@ -51,11 +46,7 @@
   extern float tBME;
   extern float hBME;
 
-  extern float tDHT;
-  extern float hDHT;
-
   extern int rotacionesRealizadas;
-
 
   // ############################ Prototipos de metodos #########################
   void on_state_subsis_menus();
@@ -81,8 +72,7 @@
   void button_manual_motor();
 
   void obtenerDatosTemperaturaHumedad();
-
-
+  void obtenerDatosTemperaturaHumedad2();
 
 // ############################ Configuracion de FSM ##########################
 // State state(&func_on_enter_state, &func_in_state, &func_on_exit_state)
