@@ -13,10 +13,14 @@
   
   #define BTN_NEXT 12
   #define BTN_PREVIOUS 11
-  #define inputSignalOptoAcoplador 8
+  #define inputSignalOptoAcoplador 4
+  
+  #define controlGiroPwm 10
   #define giroDerecha 9
-  #define giroIzquierda 10
-  #define outputRelay 7
+  #define giroIzquierda 8
+  #define velocidadPwm 220
+  
+  #define outputRelay 7  // LOW en foco encendido, HIGH foco apagado
   #define modoAutomatico 6
 
   // ############################ Definicion de variables #######################
@@ -25,36 +29,42 @@
       BUTTON_EVENT_PREVIOUS,  // equivalente #define BUTTON_EVENT_PREVIOUS 11
       TIEMPO_SIG_ROTACION,    // Tres rotaciones cada 4 horas
       ROTACIONES_FINALIZADAS,  // Flinaliza el ciclo de tres rotaciones cada 4 horas
-      TEMP_LOW,      // equivalente #define BUTTON_EVENT_NEXT 12
-      TEMP_HIGH,
-      TEMP_HIGH_HIGH1,
-      TEMP_HIGH_HIGH2,
+      AUME_TEMP,      // equivalente #define BUTTON_EVENT_NEXT 12
+      DISM_TEMP,
+      TEMP_ALERTA,
       REST_TEMP
   };
 
-  extern Adafruit_BME280 bme;
+  extern Adafruit_BME280 bmePrincipal;
+  extern Adafruit_BME280 bmeSecundario;
   extern LiquidCrystal_I2C lcd;
   extern RTC_DS3231 rtc;
 
   extern long tiempoSubsistemaControlTemperatura;
-  extern long tiempoUltimaLectura;
+  extern long tiempoLecturaBoton;
   extern int contDeGiros;
-  extern long tiempooSiguienteRotacion;
-  extern long tiempooLectura;
+  extern long tiempooSiguienteRotacion; //Atender
+  extern long tiempooLectura;           //Atender
   extern bool cambioEstado;
   extern bool enPosicion;
-  extern float tBME;
-  extern float hBME;
+
+  extern float tBMEPrincipal;
+  extern float hBMEProncipal;
+  extern float tBMESecundario;
+  extern float hBMESecundario;
 
   extern int rotacionesRealizadas;
 
   // ############################ Prototipos de metodos #########################
-  void on_state_subsis_menus();
+  void on_a_state_subsis_menus();
   void in_a_state_subsis_menus();
+  void on_b_state_subsis_menus();
   void in_b_state_subsis_menus();
+  void on_c_state_subsis_menus();
   void in_c_state_subsis_menus();
   void check_button_next();
   void check_button_previous();
+  void mostrarFechaLcd();
 
   void on_a_state_subsis_mov();
   void a_in_state_subsis_mov();
@@ -72,7 +82,6 @@
   void button_manual_motor();
 
   void obtenerDatosTemperaturaHumedad();
-  void obtenerDatosTemperaturaHumedad2();
 
 // ############################ Configuracion de FSM ##########################
 // State state(&func_on_enter_state, &func_in_state, &func_on_exit_state)

@@ -1,40 +1,41 @@
 #include "include_define_obj.h"
 
 #define temperaturaMin 37.50
-#define temperaturaMax 37.79
-#define temperaturaAler 38.10
+#define temperaturaMax 37.78
+#define temperaturaAler 38.50
 
 // ================================== SUBSISTEMA DE CONTROL DE PANTALLAS ========================================
-void on_state_subsis_menus(){
+void on_a_state_subsis_menus(){
   lcd.clear();
 };
 
 void in_a_state_subsis_menus(){
   static long tiempoLecturaBME = millis();
+
   if(millis() - tiempoLecturaBME > 250){
     lcd.setCursor(0, 0 );
-    lcd.print("Humedada...: ");
-    lcd.print(hBME);
+    lcd.print("Hume. bme1: ");
+    lcd.print(hBMEProncipal);
     lcd.print(" ");
     lcd.write(byte (1));
     
     lcd.setCursor(0, 1);
-    lcd.print("Temperatura: ");
-    lcd.print(tBME);
+    lcd.print("Temp. bme1: ");
+    lcd.print(tBMEPrincipal);
     lcd.print(" ");
     lcd.write(byte (2));
-    // Serial.println(tBME);
 
-    lcd.setCursor(0, 2);
-    lcd.print("Rotaciones.: ");
-    lcd.print(rotacionesRealizadas);
-  
-
-    // lcd.setCursor(0, 3);
-    // lcd.print("Tempera DHT: ");
-    // lcd.print(tDHT);
-    // lcd.print(" ");
-    // lcd.write(byte (2));
+    lcd.setCursor(0, 2 );
+    lcd.print("Hume. bme2: ");
+    lcd.print(hBMESecundario);
+    lcd.print(" ");
+    lcd.write(byte (1));
+    
+    lcd.setCursor(0, 3);
+    lcd.print("Temp. bme2: ");
+    lcd.print(tBMESecundario);
+    lcd.print(" ");
+    lcd.write(byte (2));
     
     tiempoLecturaBME = millis();
   }
@@ -42,58 +43,52 @@ void in_a_state_subsis_menus(){
   check_button_previous();
 }
 
+void on_b_state_subsis_menus(){
+  lcd.clear();
+  mostrarFechaLcd();
+};
+
 void in_b_state_subsis_menus(){
-  // Mejora: Las impresiones de fecha y hora se realizaban cada ciclo, ahora se realiza cada segundo transcurrido.
-  static bool bandera = true;
-  static String fecha;
-  // static String hora;
-  static char hora[9];
-  
-  if(bandera == true){
-    DateTime now = rtc.now();
-    Serial.print("A: ");
-    Serial.println(now.second());
-    fecha = String(now.day()) + "/" + String(now.month()) + "/" + String(now.year());
-    sprintf(hora, "%02d:%02d:%02d",now.hour(), now.minute(), now.second());
+  static long tiempoEsperaImpresionFecha = millis();
+  static long calculoSiguienRotacion = 0;
 
-    lcd.setCursor(0, 0);
-    lcd.print("Fecha: ");
-    lcd.print(fecha);
-    lcd.setCursor(0, 1);
-    lcd.print("Hora.: ");
-    lcd.print(hora);
+  if(millis() - tiempoEsperaImpresionFecha > 1000){
+    mostrarFechaLcd();
+    tiempoEsperaImpresionFecha = millis();
 
-    bandera = false;
+    lcd.setCursor(0, 2);
+    lcd.print("Rotaciones.: ");
+    lcd.print(rotacionesRealizadas);
+    
+    if(contDeGiros == 0){
+      
+      lcd.setCursor(0, 3);
+      lcd.print("Rotacion en: ");
+      lcd.setCursor(13, 3);
+      lcd.print("  ");
+      lcd.setCursor(13, 3);
+      calculoSiguienRotacion = 10 - (millis() - tiempooSiguienteRotacion)/1000;
+      lcd.print(calculoSiguienRotacion);
+    }else{
+      lcd.setCursor(0, 3);
+      lcd.print("Rotacion en: ");
+      lcd.setCursor(13, 3);
+      lcd.print("  ");
+      lcd.setCursor(13, 3);
+      calculoSiguienRotacion = 0;
+      lcd.print(calculoSiguienRotacion);
+    }
   }
-  // hora = String(now.hour()) + ":" + String(now.minute()) + ":" + String(now.second());
-  // // (now.second() == 59 ) ? lcd.clear() : (void)0 ;
-  // if(now.second() == 0 && bandera == true){
-  //   lcd.setCursor(10, 1);
-  //   lcd.print("      ");
-  //   tiempoUltimaLectura = millis();
-  //   bandera = false;
-  // }
-  
 
-  if(millis() - tiempoUltimaLectura > 1000 && bandera == false){
-    DateTime now = rtc.now();
-    Serial.print("B: ");
-    Serial.println(now.second());
-    fecha = String(now.day()) + "/" + String(now.month()) + "/" + String(now.year());
-    sprintf(hora, "%02d:%02d:%02d",now.hour(), now.minute(), now.second());
 
-    lcd.setCursor(0, 0);
-    lcd.print("Fecha: ");
-    lcd.print(fecha);
-    lcd.setCursor(0, 1);
-    lcd.print("Hora.: ");
-    lcd.print(hora);
-    tiempoUltimaLectura = millis();
-  }
 
   check_button_next();
   check_button_previous();
 }
+
+void on_c_state_subsis_menus(){
+  lcd.clear();
+};
 
 void in_c_state_subsis_menus(){
   // Rotaciones
@@ -108,7 +103,7 @@ void in_c_state_subsis_menus(){
 void check_button_next(){
   static bool flancoAscendente = false;
 
-  if(millis() - tiempoUltimaLectura > 120){
+  if(millis() - tiempoLecturaBoton > 120){
     if(digitalRead(BTN_NEXT) == 0 && flancoAscendente == false ){
       if(flancoAscendente == false){
         Serial.println("button_pressed");
@@ -119,7 +114,7 @@ void check_button_next(){
 
     if(digitalRead(BTN_NEXT) == 1 && flancoAscendente == true){
       flancoAscendente = false;
-      tiempoUltimaLectura = millis();
+      tiempoLecturaBoton = millis();
     }
   }
 }
@@ -127,7 +122,7 @@ void check_button_next(){
 void check_button_previous(){
   static bool flancoAscendente = false;
 
-  if(millis() - tiempoUltimaLectura > 120){
+  if(millis() - tiempoLecturaBoton > 120){
     if( digitalRead(BTN_PREVIOUS) == 0 && flancoAscendente == false ){
       if(flancoAscendente == false){
         Serial.println("button_pressed");
@@ -138,9 +133,25 @@ void check_button_previous(){
 
     if(digitalRead(BTN_PREVIOUS) == 1 && flancoAscendente == true){
       flancoAscendente = false;
-      tiempoUltimaLectura = millis();
+      tiempoLecturaBoton = millis();
     }
   }
+}
+
+void mostrarFechaLcd(){
+  static String fecha;
+  static char hora[9];
+
+  DateTime now = rtc.now();
+  fecha = String(now.day()) + "/" + String(now.month()) + "/" + String(now.year());
+  sprintf(hora, "%02d:%02d:%02d",now.hour(), now.minute(), now.second());
+
+  lcd.setCursor(0, 0);
+  lcd.print("Fecha: ");
+  lcd.print(fecha);
+  lcd.setCursor(0, 1);
+  lcd.print("Hora.: ");
+  lcd.print(hora);
 }
 // ===============================================================================================================
 
@@ -148,63 +159,67 @@ void check_button_previous(){
 // ================================== SUBSISTEMA DE CONTROL DE MOVIMIENTO ========================================
 
 void on_a_state_subsis_mov(){
+  digitalWrite(giroDerecha, HIGH); //Activar giro en un sentido, y la velocidad es controlada por controlGiroPwm
   tiempooSiguienteRotacion = millis();
   enPosicion = false;
 }
 
 void a_in_state_subsis_mov(){
+  static long tiempoActivoDeFrenadoEstadoA = 0;
   //Para realizar los giros 7am a 4pm
+  
   DateTime now = rtc.now();
-
-  if(digitalRead(inputSignalOptoAcoplador) == 0){
-    digitalWrite(giroDerecha, true);
+  //Optocoplador con interrupcion (Tapado) manda 1, sin interrupcion manda 0
+  if(digitalRead(inputSignalOptoAcoplador) == 1){
+    analogWrite(controlGiroPwm, velocidadPwm);
     enPosicion = false;
+    tiempoActivoDeFrenadoEstadoA = millis();
   }else{
-    digitalWrite(giroDerecha, false);
-    enPosicion = true;
+    digitalWrite(giroDerecha, LOW); //Frenar magnetico
+    if(millis() - tiempoActivoDeFrenadoEstadoA > 100){
+      digitalWrite(controlGiroPwm, 0);
+      enPosicion = true;
+    }
   }
 
-  // if(millis() - tiempooSiguienteRotacion > 14400000 && enPosicion == true){ // 4 horas
   // if(millis() - tiempooSiguienteRotacion > 14400000 && enPosicion == true && (now.hour() >= 7 && now.hour() <= 16)){ // 4 horas
-  if(millis() - tiempooSiguienteRotacion > 13630000 && enPosicion == true && (now.hour() >= 7 && now.hour() <= 16)){ // 41.5 horas
-  // if(millis() - tiempooSiguienteRotacion > 1800000 && enPosicion == true){ // 30 min
+  // if(millis() - tiempooSiguienteRotacion > 13630000 && enPosicion == true && (now.hour() >= 7 && now.hour() <= 16)){ // 41.5 horas
+  if(millis() - tiempooSiguienteRotacion > 10000 && enPosicion == true){ // 30 min
     fsm_subsis_mov.trigger(TIEMPO_SIG_ROTACION);
   }
+  
 }
 
 void on_b_state_subsis_mov(){
   contDeGiros = 0;
   cambioEstado = false;
-  digitalWrite(giroDerecha, true);
-
-  tiempooLectura = millis();
+  digitalWrite(giroDerecha, HIGH);
+  analogWrite(controlGiroPwm, velocidadPwm);
 }
 
 void b_in_state_subsis_mov(){
-  bool inputOpto = digitalRead(inputSignalOptoAcoplador);
+  static long tiempoActivoDeFrenadoEstadoB = 0;
+  static bool inputOpto = false;
+
+  inputOpto = digitalRead(inputSignalOptoAcoplador);
   if(contDeGiros < 3){
-    if( inputOpto == false){
+    if( inputOpto == 1){
       cambioEstado = true;
-      tiempooLectura = millis();
     }
 
-    if(inputOpto == true && cambioEstado == true && (millis()-tiempooLectura > 100)){
+    if(inputOpto == 0 && cambioEstado == true){
       cambioEstado = false;
       contDeGiros += 1;
+      tiempoActivoDeFrenadoEstadoB = millis(); //tiempo de frenado
     }
-    // Por que cuando comento el Serial.println, ya no funciona el contador de 3 vueltas?
-    Serial.println(contDeGiros);
   }
 
   if(contDeGiros >= 3){
-    digitalWrite(giroDerecha, false);
-    digitalWrite(giroIzquierda, true);
-    
-    //Este espera de 100ms se realiza con el objetivo de que el motor sea mas preciso en su punto de parada
-    // con el uso del contra giro gracias al puente H con transitores.
-    if(millis()-tiempooLectura > 100){
+    digitalWrite(giroDerecha, LOW); //Frenar magnetico
+    if(millis() - tiempoActivoDeFrenadoEstadoB > 100){
       rotacionesRealizadas += 1;
-      digitalWrite(giroIzquierda, false);
+      digitalWrite(controlGiroPwm, 0);
+      contDeGiros = 0;
       fsm_subsis_mov.trigger(ROTACIONES_FINALIZADAS);
     }
   }
@@ -215,58 +230,52 @@ void b_in_state_subsis_mov(){
 // ================================== SUBSISTEMA DE CONTROL DE TEMPERATURA ========================================
 
 void on_a_state_subsis_temp(){
-  //Mejora tempura: Se identifica la razon porque el foco se encendia al inicio del sistema, al momento de obtener la temperatura siempre era 0 por esta razon
-  //siempre entraba en la condicion de temperatura menor a la minima. Esta es una solucion temporal.
-  obtenerDatosTemperaturaHumedad2();
-  digitalWrite(outputRelay, HIGH);
-
-  //Fallo detectado en esta parte, al entrar en este estado no sabe la temperatura, el valor es 0.00
-  // Por esta razon entra en la condicion tBME <= temperaturaMin y enciende el foco?
-  Serial.print("Temp: ");
-  Serial.println(tBME);
+  digitalWrite(outputRelay, HIGH);  // Apagar foco
+  tBMEPrincipal = bmePrincipal.readTemperature();     // Obtener temperatura en grados Celsius BME
+  hBMEProncipal = bmePrincipal.readHumidity();        // Obtener la humedad relativa BME
 }
 
 void in_a_state_subsis_temp(){
   obtenerDatosTemperaturaHumedad();
-  if(tBME >= temperaturaAler){
-    fsm_subsis_temp.trigger(TEMP_HIGH_HIGH1);
+
+  if(tBMEPrincipal >= temperaturaAler){
+    fsm_subsis_temp.trigger(TEMP_ALERTA); 
   }
-  if(tBME <= temperaturaMin){
-    digitalWrite(outputRelay, LOW);
-    fsm_subsis_temp.trigger(TEMP_LOW);
+
+  if(tBMEPrincipal <= temperaturaMin){
+    fsm_subsis_temp.trigger(AUME_TEMP);
   }
-  tiempoSubsistemaControlTemperatura = millis();
 }
 
 void on_b_state_subsis_temp(){
+  digitalWrite(outputRelay, LOW); //Encender foco
+  tBMEPrincipal = bmePrincipal.readTemperature();  //Leemos la temperatura en grados Celsius BME
+  hBMEProncipal = bmePrincipal.readHumidity();     //Leemos la Humedad BME
 }
 
 void in_b_state_subsis_temp(){
-  // tBME = bme.readTemperature(); Esto estaba muy mal en el programa, se mama la comunicacion I2C por que eran muchas lecturas?
-  //Seguro de lo anterior????
   obtenerDatosTemperaturaHumedad();
-  if(tBME >= temperaturaAler){
-    fsm_subsis_temp.trigger(TEMP_HIGH_HIGH2);
+
+  if(tBMEPrincipal >= temperaturaAler){
+    fsm_subsis_temp.trigger(TEMP_ALERTA); 
   }
-  if(tBME >= temperaturaMax){
-    digitalWrite(outputRelay, HIGH);
-    fsm_subsis_temp.trigger(TEMP_HIGH);
+
+  if(tBMEPrincipal >= temperaturaMax){
+    fsm_subsis_temp.trigger(DISM_TEMP);
   }
-  tiempoSubsistemaControlTemperatura = millis();
 }
 
 void on_c_state_subsis_temp(){
-  lcd.clear();
-  digitalWrite(outputRelay, HIGH);
+  digitalWrite(outputRelay, HIGH);  // Apagar foco
+  tBMEPrincipal = bmePrincipal.readTemperature();  //Leemos la temperatura en grados Celsius BME
+  hBMEProncipal = bmePrincipal.readHumidity();     //Leemos la Humedad BME
 }
 
 void in_c_state_subsis_temp(){
-  // Serial.println("C");
   obtenerDatosTemperaturaHumedad();
-  if(tBME <= 37.5){
+  if(tBMEPrincipal <= temperaturaMin){
     fsm_subsis_temp.trigger(REST_TEMP);
   }
-  tiempoSubsistemaControlTemperatura = millis();
 }
 // ===============================================================================================================
 
@@ -275,7 +284,7 @@ void in_c_state_subsis_temp(){
 void button_manual_focos(){
   static bool flancoAscendente = false;
 
-  if(millis() - tiempoUltimaLectura > 150){
+  if(millis() - tiempoLecturaBoton > 150){
     if(digitalRead(BTN_NEXT) == 0 && flancoAscendente == false ){
       digitalWrite(outputRelay, !digitalRead(outputRelay));
       flancoAscendente = true;
@@ -283,7 +292,7 @@ void button_manual_focos(){
 
     if(digitalRead(BTN_NEXT) == 1 && flancoAscendente == true){
       flancoAscendente = false;
-      tiempoUltimaLectura = millis();
+      tiempoLecturaBoton = millis();
     }
   }
 }
@@ -291,7 +300,7 @@ void button_manual_focos(){
 void button_manual_motor(){
   static bool flancoAscendente = false;
 
-  if(millis() - tiempoUltimaLectura > 150){
+  if(millis() - tiempoLecturaBoton > 150){
     if( digitalRead(BTN_PREVIOUS) == 0 && flancoAscendente == false ){
 
       digitalWrite(giroDerecha, !digitalRead(giroDerecha));
@@ -300,7 +309,7 @@ void button_manual_motor(){
 
     if(digitalRead(BTN_PREVIOUS) == 1 && flancoAscendente == true){
       flancoAscendente = false;
-      tiempoUltimaLectura = millis();
+      tiempoLecturaBoton = millis();
     }
   }
 }
@@ -310,23 +319,13 @@ void button_manual_motor(){
 // ========================================== FUNCIONES ADICIONALES ==============================================
 void obtenerDatosTemperaturaHumedad(){
   static long tiempoLecturaTempHumBME = millis();
-  static long tiempoLecturaTempHumDHT = millis();
 
   if(millis() - tiempoLecturaTempHumBME > 500){
-    tBME = bme.readTemperature();  //Leemos la temperatura en grados Celsius BME
-    hBME = bme.readHumidity();     //Leemos la Humedad BME
+    tBMEPrincipal = bmePrincipal.readTemperature();  //Leemos la temperatura en grados Celsius BME
+    hBMEProncipal = bmePrincipal.readHumidity();     //Leemos la Humedad BME
+    tBMESecundario = bmeSecundario.readTemperature();
+    hBMESecundario = bmeSecundario.readHumidity();
     tiempoLecturaTempHumBME  = millis();
   }
-
-  if(millis() - tiempoLecturaTempHumDHT > 2000){
-    // tDHT = dht.readTemperature();  //Leemos la temperatura en grados Celsius DHT22
-    // hDHT = dht.readHumidity();     //Leemos la Humedad DHT22
-    tiempoLecturaTempHumDHT  = millis();
-  }
-}
-// ========================================== FUNCIONES ADICIONALES ==============================================
-void obtenerDatosTemperaturaHumedad2(){
-    tBME = bme.readTemperature();  //Leemos la temperatura en grados Celsius BME
-    hBME = bme.readHumidity();     //Leemos la Humedad BME
 }
 // ===============================================================================================================
