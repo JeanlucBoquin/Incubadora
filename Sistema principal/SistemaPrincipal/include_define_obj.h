@@ -3,6 +3,7 @@
 
   #include <avr/wdt.h>   // Librería del watchdog
   #include <Wire.h>
+  #include <SPI.h>
   #include <Fsm.h>
   #include <RTClib.h>
   #include <LiquidCrystal_I2C.h>
@@ -11,9 +12,7 @@
 
   #define SEALEVELPRESSURE_HPA (1013.25)
   
-  #define BTN_NEXT 12
-  #define BTN_PREVIOUS 11
-  #define inputSignalOptoAcoplador 4
+  #define inputSignalOptoAcoplador 3
   
   #define controlGiroPwm 10
   #define giroDerecha 9
@@ -22,6 +21,13 @@
   
   #define outputRelay 7  // LOW en foco encendido, HIGH foco apagado
   #define modoAutomatico 6
+  
+  #define BTN_NEXT 5
+  #define BTN_PREVIOUS 4
+
+  // BME280 por SPI de hardware (UNO): SCK = 13, MISO (SDO) = 12, MOSI (SDA) = 11
+  #define BME_PRINCIPAL_CS 2
+  #define BME_SECUNDARIO_CS 3
 
   // ############################ Definicion de variables #######################
   enum Trigger{
@@ -52,6 +58,7 @@
   extern float hBMEProncipal;
   extern float tBMESecundario;
   extern float hBMESecundario;
+  extern bool bmeSecundarioOk;
 
   extern int rotacionesRealizadas;
 
@@ -81,7 +88,9 @@
   void button_manual_focos();
   void button_manual_motor();
 
+  void leerSensorPrincipal();
   void obtenerDatosTemperaturaHumedad();
+  void protegerFocoManual();
 
 // ############################ Configuracion de FSM ##########################
 // State state(&func_on_enter_state, &func_in_state, &func_on_exit_state)

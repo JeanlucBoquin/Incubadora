@@ -1,7 +1,7 @@
 #include "include_define_obj.h"
 
-Adafruit_BME280 bmePrincipal;
-Adafruit_BME280 bmeSecundario;
+Adafruit_BME280 bmePrincipal(BME_PRINCIPAL_CS);  // SPI por hardware
+Adafruit_BME280 bmeSecundario(BME_SECUNDARIO_CS);  // SPI por hardware
 LiquidCrystal_I2C lcd(0x27,20,4);
 // LiquidCrystal_I2C lcd(0x27,16,2);
 RTC_DS3231 rtc;
@@ -16,8 +16,9 @@ bool enPosicion = false;
 
 float tBMEPrincipal = 0;
 float hBMEProncipal = 0;
-float tBMESecundario = 0;
-float hBMESecundario = 0;
+float tBMESecundario = NAN;  // Si el sensor no responde, la pantalla muestra "nan"
+float hBMESecundario = NAN;
+bool bmeSecundarioOk = false;  // true si el sensor secundario respondió al arrancar
 
 int rotacionesRealizadas = 0;
 

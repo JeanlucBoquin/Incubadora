@@ -4,6 +4,10 @@
 #define temperaturaMax 37.78
 #define temperaturaAler 38.50
 
+// Fuera de este rango la lectura se considera un fallo del sensor
+#define temperaturaValidaMin 5.0
+#define temperaturaValidaMax 60.0
+
 // ================================== SUBSISTEMA DE CONTROL DE PANTALLAS ========================================
 void on_a_state_subsis_menus(){
   lcd.clear();
@@ -67,8 +71,8 @@ void in_b_state_subsis_menus(){
       lcd.setCursor(13, 3);
       lcd.print("  ");
       lcd.setCursor(13, 3);
-      calculoSiguienRotacion = 10 - (millis() - tiempooSiguienteRotacion)/1000;
-      lcd.print(calculoSiguienRotacion);
+      // calculoSiguienRotacion = 10 - (millis() - tiempooSiguienteRotacion)/1000;
+      // lcd.print(calculoSiguienRotacion);
     }else{
       lcd.setCursor(0, 3);
       lcd.print("Rotacion en: ");
@@ -231,12 +235,12 @@ void b_in_state_subsis_mov(){
 
 void on_a_state_subsis_temp(){
   digitalWrite(outputRelay, HIGH);  // Apagar foco
-  tBMEPrincipal = bmePrincipal.readTemperature();     // Obtener temperatura en grados Celsius BME
-  hBMEProncipal = bmePrincipal.readHumidity();        // Obtener la humedad relativa BME
+  leerSensorPrincipal();
 }
 
 void in_a_state_subsis_temp(){
   obtenerDatosTemperaturaHumedad();
+  digitalWrite(outputRelay, HIGH);  // Mantener foco apagado
 
   if(tBMEPrincipal >= temperaturaAler){
     fsm_subsis_temp.trigger(TEMP_ALERTA); 
@@ -249,12 +253,12 @@ void in_a_state_subsis_temp(){
 
 void on_b_state_subsis_temp(){
   digitalWrite(outputRelay, LOW); //Encender foco
-  tBMEPrincipal = bmePrincipal.readTemperature();  //Leemos la temperatura en grados Celsius BME
-  hBMEProncipal = bmePrincipal.readHumidity();     //Leemos la Humedad BME
+  leerSensorPrincipal();
 }
 
 void in_b_state_subsis_temp(){
   obtenerDatosTemperaturaHumedad();
+  digitalWrite(outputRelay, isnan(tBMEPrincipal) ? HIGH : LOW);  // Encendido solo con lectura válida
 
   if(tBMEPrincipal >= temperaturaAler){
     fsm_subsis_temp.trigger(TEMP_ALERTA); 
@@ -267,12 +271,12 @@ void in_b_state_subsis_temp(){
 
 void on_c_state_subsis_temp(){
   digitalWrite(outputRelay, HIGH);  // Apagar foco
-  tBMEPrincipal = bmePrincipal.readTemperature();  //Leemos la temperatura en grados Celsius BME
-  hBMEProncipal = bmePrincipal.readHumidity();     //Leemos la Humedad BME
+  leerSensorPrincipal();
 }
 
 void in_c_state_subsis_temp(){
   obtenerDatosTemperaturaHumedad();
+  digitalWrite(outputRelay, HIGH);  // Mantener foco apagado
   if(tBMEPrincipal <= temperaturaMin){
     fsm_subsis_temp.trigger(REST_TEMP);
   }
@@ -304,6 +308,7 @@ void button_manual_motor(){
     if( digitalRead(BTN_PREVIOUS) == 0 && flancoAscendente == false ){
 
       digitalWrite(giroDerecha, !digitalRead(giroDerecha));
+      analogWrite(controlGiroPwm, digitalRead(giroDerecha) ? velocidadPwm : 0);
       flancoAscendente = true;
     }
 
@@ -317,14 +322,38 @@ void button_manual_motor(){
 
 
 // ========================================== FUNCIONES ADICIONALES ==============================================
+// Lee el BME280 principal. Si la lectura no es válida, apaga el foco y deja NAN:
+// con NAN, loop() no alimenta el watchdog y la placa se reinicia a los 2 s.
+void leerSensorPrincipal(){
+  float t = bmePrincipal.readTemperature();
+  float h = bmePrincipal.readHumidity();
+
+  if(isnan(t) || isnan(h) || t < temperaturaValidaMin || t > temperaturaValidaMax){
+    digitalWrite(outputRelay, HIGH);
+    t = NAN;
+    h = NAN;
+  }
+  tBMEPrincipal = t;
+  hBMEProncipal = h;
+}
+
+// En modo manual: apaga el foco si hay temperatura de alerta o fallo del sensor
+void protegerFocoManual(){
+  obtenerDatosTemperaturaHumedad();
+  if(isnan(tBMEPrincipal) || tBMEPrincipal >= temperaturaAler){
+    digitalWrite(outputRelay, HIGH);
+  }
+}
+
 void obtenerDatosTemperaturaHumedad(){
   static long tiempoLecturaTempHumBME = millis();
 
   if(millis() - tiempoLecturaTempHumBME > 500){
-    tBMEPrincipal = bmePrincipal.readTemperature();  //Leemos la temperatura en grados Celsius BME
-    hBMEProncipal = bmePrincipal.readHumidity();     //Leemos la Humedad BME
-    tBMESecundario = bmeSecundario.readTemperature();
-    hBMESecundario = bmeSecundario.readHumidity();
+    leerSensorPrincipal();
+    if(bmeSecundarioOk){
+      tBMESecundario = bmeSecundario.readTemperature();
+      hBMESecundario = bmeSecundario.readHumidity();
+    }
     tiempoLecturaTempHumBME  = millis();
   }
 }
