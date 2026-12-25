@@ -1,7 +1,6 @@
 #include "characterLCD.h"
 #include "include_define_obj.h"
 
-
 void setup() {
   pinMode(BTN_NEXT, INPUT);
   pinMode(BTN_PREVIOUS, INPUT);
@@ -10,23 +9,24 @@ void setup() {
   pinMode(giroDerecha, OUTPUT);
   pinMode(giroIzquierda, OUTPUT);
   pinMode(outputRelay, OUTPUT);
+
   digitalWrite(outputRelay, HIGH);
-
+  digitalWrite(giroIzquierda, LOW); // Estado bajo permanente, solo gira en una direccion.
+  
   Serial.begin(9600);
-  Serial.println("Iniciando...");
+  wdt_enable(WDTO_2S);
   
-	// if (!bme.begin(0x76)) {
-	// 	Serial.println("Could not find a valid BME280 sensor, check wiring!");
-	// 	while (1);
-	// }
-  
+
+  Wire.begin();
+  Wire.setWireTimeout(25000, true);
+
+  // rtc.begin();
   dht.begin();
-  rtc.begin();
-  // rtc.adjust(DateTime(2025,8,10,15,10,0));
-
   lcd.init();
-  lcd.backlight();
 
+  Serial.println("Iniciando...");
+
+  lcd.backlight();
   lcd.createChar(0, simbolo_grados);
   lcd.createChar(1, gota);
   lcd.createChar(2, termometro);
@@ -43,19 +43,30 @@ void setup() {
   fsm_subsis_mov.add_transition(&state_a_subsis_mov, &state_b_subsis_mov, TIEMPO_SIG_ROTACION, nullptr);
   fsm_subsis_mov.add_transition(&state_b_subsis_mov, &state_a_subsis_mov, ROTACIONES_FINALIZADAS, nullptr);
 
-  fsm_subsis_temp.add_transition(&state_a_subsis_temp, &state_b_subsis_temp, TEMP_LOW, nullptr);
-  fsm_subsis_temp.add_transition(&state_b_subsis_temp, &state_a_subsis_temp, TEMP_HIGH, nullptr);
+  fsm_subsis_temp.add_transition(&state_a_subsis_temp, &state_b_subsis_temp, AUME_TEMP, nullptr);
+  fsm_subsis_temp.add_transition(&state_b_subsis_temp, &state_a_subsis_temp, DISM_TEMP, nullptr);
+  
+  fsm_subsis_temp.add_transition(&state_a_subsis_temp, &state_c_subsis_temp, TEMP_ALERTA, nullptr);
+  fsm_subsis_temp.add_transition(&state_b_subsis_temp, &state_c_subsis_temp, TEMP_ALERTA, nullptr);
+  fsm_subsis_temp.add_transition(&state_c_subsis_temp, &state_a_subsis_temp, REST_TEMP, nullptr);
 }
 
 void loop() {
-  // Serial.println(digitalRead(modoAutomatico));
+  static bool banderaClearControlManual = true;
+  tDHT = dht.readTemperature();
+  
   if(digitalRead(modoAutomatico) == true){
     fsm_subsis_menus.run_machine();
-    fsm_subsis_mov.run_machine();
+    // fsm_subsis_mov.run_machine();
     fsm_subsis_temp.run_machine();
+    banderaClearControlManual = true;
+    tiempoSubsistemaControlTemperatura = millis();
   }
   else{
-    // on_state_subsis_menus();
+    if(banderaClearControlManual == true ) {
+      lcd.clear();
+      banderaClearControlManual = false;
+    }
 
     lcd.setCursor(0, 0);
     lcd.print("Focos: ");
@@ -76,6 +87,11 @@ void loop() {
 
     button_manual_focos();
     button_manual_motor();
+    tiempoSubsistemaControlTemperatura = millis();
+  }
+  Serial.println(tDHT);
+  if(millis() - tiempoSubsistemaControlTemperatura < 1000 && tDHT < 40){
+    wdt_reset();
   }
 }
 
