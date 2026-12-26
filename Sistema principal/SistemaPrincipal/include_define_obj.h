@@ -26,8 +26,8 @@
   #define BTN_PREVIOUS 4
 
   // BME280 por SPI de hardware (UNO): SCK = 13, MISO (SDO) = 12, MOSI (SDA) = 11
-  #define BME_PRINCIPAL_CS 2
-  #define BME_SECUNDARIO_CS 3
+  #define BME_PRINCIPAL_CS A0
+  #define BME_SECUNDARIO_CS A1
 
   // ############################ Definicion de variables #######################
   enum Trigger{
